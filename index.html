@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bek's Tri Tracker — Sept 12</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --swim: #185FA5; --swim-bg: #E6F1FB;
+    --bike: #534AB7; --bike-bg: #EEEDFE;
+    --run: #0F6E56; --run-bg: #E1F5EE;
+    --brick: #993C1D; --brick-bg: #FAECE7;
+    --rest: #6b7280; --rest-bg: #f9fafb;
+    --race: #BA7517; --race-bg: #FAEEDA;
+    --done: #16a34a;
+    --ink: #1a1a1a;
+    --paper: #faf9f7;
+    --cream: #f3f0ea;
+    --border: #e2ddd5;
+    --muted: #78716c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Mono', monospace; background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+  header { background: var(--ink); color: #fff; padding: 2rem 2rem 1.5rem; position: relative; overflow: hidden; }
+  header::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent, transparent 40px, rgba(255,255,255,.03) 40px, rgba(255,255,255,.03) 41px); }
+  .header-inner { position: relative; max-width: 900px; margin: 0 auto; }
+  .race-label { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: .5rem; }
+  h1 { font-family: 'Fraunces', serif; font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 700; line-height: 1.1; margin-bottom: .75rem; }
+  h1 em { font-style: italic; font-weight: 300; }
+  .header-meta { display: flex; gap: 2rem; align-items: center; flex-wrap: wrap; font-size: 11px; color: rgba(255,255,255,.6); }
+  .header-meta strong { color: #fff; }
+
+  .progress-section { background: var(--cream); border-bottom: 1px solid var(--border); padding: 1.25rem 2rem; }
+  .progress-inner { max-width: 900px; margin: 0 auto; }
+  .progress-stats { display: flex; gap: 2rem; flex-wrap: wrap; margin-bottom: .75rem; font-size: 11px; color: var(--muted); }
+  .progress-stats span strong { color: var(--ink); font-size: 18px; display: block; line-height: 1.2; }
+  .progress-bar-wrap { background: #ddd9d0; border-radius: 2px; height: 6px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #185FA5, #534AB7, #0F6E56); transition: width .6s ease; }
+  .discipline-bars { display: flex; gap: 1rem; margin-top: .75rem; flex-wrap: wrap; }
+  .disc-bar { display: flex; align-items: center; gap: .5rem; font-size: 10px; }
+  .disc-bar-track { width: 80px; height: 4px; background: #ddd9d0; border-radius: 2px; overflow: hidden; }
+  .disc-bar-fill { height: 100%; border-radius: 2px; transition: width .4s ease; }
+
+  .phase-nav { background: #fff; border-bottom: 1px solid var(--border); padding: 0 2rem; overflow-x: auto; }
+  .phase-nav-inner { max-width: 900px; margin: 0 auto; display: flex; }
+  .phase-btn { background: none; border: none; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 11px; padding: .75rem 1.25rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid transparent; transition: all .15s; white-space: nowrap; }
+  .phase-btn.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .phase-btn:hover:not(.active) { color: var(--ink); }
+
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+  .phase-note { background: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 1rem 1.25rem; font-size: 12px; line-height: 1.7; color: var(--muted); margin-bottom: 1.5rem; }
+  .phase-note strong { color: var(--ink); }
+
+  .week { margin-bottom: 1rem; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .week-header { display: flex; align-items: center; justify-content: space-between; padding: .75rem 1rem; background: #fff; cursor: pointer; transition: background .1s; }
+  .week-header:hover { background: var(--cream); }
+  .week-label { font-size: 12px; font-weight: 500; letter-spacing: .05em; }
+  .week-dates { font-size: 10px; color: var(--muted); }
+  .week-progress { display: flex; align-items: center; gap: .75rem; }
+  .week-pips { display: flex; gap: 3px; }
+  .pip { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--border); background: #fff; transition: all .15s; }
+  .pip.done { background: var(--done); border-color: var(--done); }
+  .pip.rest { background: var(--border); border-color: var(--border); }
+  .week-pct { font-size: 10px; color: var(--muted); min-width: 28px; text-align: right; }
+  .week-chevron { font-size: 10px; color: var(--muted); transition: transform .2s; }
+  .week-chevron.open { transform: rotate(180deg); }
+  .week-complete { background: #f0fdf4; }
+  .week-complete .week-header { background: #f0fdf4; }
+
+  .week-days { display: none; border-top: 1px solid var(--border); }
+  .week-days.open { display: block; }
+  .day-row { display: flex; align-items: flex-start; gap: .75rem; padding: .875rem 1rem; border-bottom: 1px solid var(--border); transition: background .1s; }
+  .day-row:last-child { border-bottom: none; }
+  .day-row.completed { background: #fafffe; }
+  .day-row.rest-day { opacity: .6; }
+
+  .day-check { width: 20px; height: 20px; border-radius: 4px; border: 1.5px solid var(--border); background: #fff; cursor: pointer; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all .15s; font-size: 11px; }
+  .day-check:hover { border-color: var(--done); }
+  .day-check.checked { background: var(--done); border-color: var(--done); color: #fff; }
+  .day-check.rest-check { cursor: default; background: var(--rest-bg); }
+
+  .day-info { flex: 1; min-width: 0; }
+  .day-name-label { font-size: 10px; color: var(--muted); letter-spacing: .07em; text-transform: uppercase; margin-bottom: 3px; }
+  .day-title { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .day-detail { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+
+  .disc-badge { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; font-weight: 500; flex-shrink: 0; margin-top: 3px; }
+  .badge-swim { background: var(--swim-bg); color: var(--swim); }
+  .badge-bike { background: var(--bike-bg); color: var(--bike); }
+  .badge-run { background: var(--run-bg); color: var(--run); }
+  .badge-brick { background: var(--brick-bg); color: var(--brick); }
+  .badge-rest { background: var(--rest-bg); color: var(--rest); }
+  .badge-race { background: var(--race-bg); color: var(--race); }
+
+  .race-day-card { background: var(--ink); color: #fff; border-radius: 8px; padding: 2rem; text-align: center; margin: 1.5rem 0; }
+  .race-day-card .race-icon { font-size: 3rem; margin-bottom: .75rem; }
+  .race-day-card h2 { font-family: 'Fraunces', serif; font-size: 1.5rem; margin-bottom: .5rem; }
+  .race-day-card p { font-size: 12px; color: rgba(255,255,255,.6); }
+
+  @media (max-width: 600px) {
+    header, .progress-section, .phase-nav, main { padding-left: 1rem; padding-right: 1rem; }
+    .progress-stats { gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="race-label">Bek's Sprint Triathlon</div>
+    <h1>15 Weeks to <em>race day</em></h1>
+    <div class="header-meta">
+      <span><strong>Sept 12, 2025</strong> race date</span>
+      <span><strong>750m</strong> swim</span>
+      <span><strong>20km</strong> bike</span>
+      <span><strong>5km</strong> run</span>
+      <span><strong>Reeds Lake</strong></span>
+    </div>
+  </div>
+</header>
+
+<div class="progress-section">
+  <div class="progress-inner">
+    <div class="progress-stats">
+      <span><strong id="stat-done">0</strong>workouts done</span>
+      <span><strong id="stat-total">0</strong>total workouts</span>
+      <span><strong id="stat-pct">0%</strong>complete</span>
+      <span><strong id="stat-weeks">0</strong>weeks finished</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="main-bar" style="width:0%"></div></div>
+    <div class="discipline-bars">
+      <div class="disc-bar"><span>🏊</span><div class="disc-bar-track"><div class="disc-bar-fill" id="bar-swim" style="width:0%;background:var(--swim)"></div></div><span id="lbl-swim">0%</span></div>
+      <div class="disc-bar"><span>🚴</span><div class="disc-bar-track"><div class="disc-bar-fill" id="bar-bike" style="width:0%;background:var(--bike)"></div></div><span id="lbl-bike">0%</span></div>
+      <div class="disc-bar"><span>🏃</span><div class="disc-bar-track"><div class="disc-bar-fill" id="bar-run" style="width:0%;background:var(--run)"></div></div><span id="lbl-run">0%</span></div>
+      <div class="disc-bar"><span>🔥</span><div class="disc-bar-track"><div class="disc-bar-fill" id="bar-brick" style="width:0%;background:var(--brick)"></div></div><span id="lbl-brick">0%</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="phase-nav">
+  <div class="phase-nav-inner">
+    <button class="phase-btn active" onclick="showPhase(0)">Base · Wks 1–4</button>
+    <button class="phase-btn" onclick="showPhase(1)">Build 1 · Wks 5–8</button>
+    <button class="phase-btn" onclick="showPhase(2)">Build 2 · Wks 9–12</button>
+    <button class="phase-btn" onclick="showPhase(3)">Peak + Taper · Wks 13–15</button>
+  </div>
+</div>
+
+<main id="main-content"></main>
+
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const STORAGE_KEY = 'bek_tri_tracker_v1';
+
+const WEEKS = [
+  {num:1,dates:'May 26 – Jun 1',phase:0,note:'First week — establish the habit. Swim technique is priority #1.',
+   sessions:[
+    {disc:'swim',title:'Technique swim',detail:'20–25 min pool. Focus on breathing every 3 strokes. Coach session if possible.'},
+    {disc:'run',title:'Run/walk intervals',detail:'20 min. Run 2 min, walk 1 min. No ego — this builds the base.'},
+    {disc:'bike',title:'Zone 2 ride',detail:'45 min easy. You know this — comfortable, conversational pace.'},
+    {disc:'swim',title:'Drills swim',detail:'20 min. Side kick drill + catch-up drill. Quality over distance.'},
+    {disc:'rest',title:'Rest day',detail:'Full rest or gentle stretching.'},
+    {disc:'bike',title:'Longer zone 2 ride',detail:'60 min easy. Enjoy it — this is your strength.'},
+    {disc:'rest',title:'Rest day',detail:'Rest. You earned it.'},
+  ]},
+  {num:2,dates:'Jun 2 – Jun 8',phase:0,note:'Building swim continuity. Run intervals getting longer.',
+   sessions:[
+    {disc:'swim',title:'Continuous swim attempt',detail:'Try 100m without stopping. Rest, then repeat 2–3x.'},
+    {disc:'run',title:'Run/walk',detail:'25 min. Run 3 min, walk 1 min.'},
+    {disc:'bike',title:'Zone 2 ride',detail:'50 min easy.'},
+    {disc:'swim',title:'Technique + distance',detail:'250m total with drills. Focus on smooth stroke.'},
+    {disc:'rest',title:'Rest day',detail:'Full rest.'},
+    {disc:'bike',title:'Longer ride',detail:'70 min zone 2. Practice fueling on the bike.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:3,dates:'Jun 9 – Jun 15',phase:0,note:'First continuous swim goal this week. Run building nicely.',
+   sessions:[
+    {disc:'swim',title:'300m continuous goal',detail:'Aim for 300m without stopping. Slow is fine. Breathe.'},
+    {disc:'run',title:'Easy run',detail:'25 min, mostly running now. Slow pace is perfect.'},
+    {disc:'bike',title:'Zone 2 ride',detail:'50 min.'},
+    {disc:'swim',title:'Drills + sets',detail:'300m with technique focus.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+    {disc:'bike',title:'Longer ride',detail:'75 min easy zone 2.'},
+    {disc:'run',title:'Easy run',detail:'20 min easy shakeout.'},
+  ]},
+  {num:4,dates:'Jun 16 – Jun 22',phase:0,note:'Recovery week — pull back 15–20%. Let your body absorb the work.',
+   sessions:[
+    {disc:'swim',title:'Easy swim',detail:'200m easy. No pressure, just feel the water.'},
+    {disc:'run',title:'Easy run',detail:'20 min very easy.'},
+    {disc:'bike',title:'Easy ride',detail:'40 min zone 2.'},
+    {disc:'swim',title:'Technique',detail:'200m drills only.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+    {disc:'bike',title:'Moderate ride',detail:'55 min easy.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:5,dates:'Jun 23 – Jun 29',phase:1,note:'Build 1 starts. Swim hitting 400m+. First brick workout this week!',
+   sessions:[
+    {disc:'swim',title:'400m attempt',detail:'400m continuous or near-continuous. Huge milestone if you get it!'},
+    {disc:'run',title:'Run with pace',detail:'30 min easy to moderate.'},
+    {disc:'bike',title:'Tempo ride',detail:'60 min with 2×10 min at a harder effort in the middle.'},
+    {disc:'swim',title:'Drills + sets',detail:'400m with technique work.'},
+    {disc:'brick',title:'First brick!',detail:'60 min bike zone 2, then immediately run 10–15 min. Legs will feel weird — that\'s normal!'},
+    {disc:'run',title:'Longer run',detail:'35 min easy.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:6,dates:'Jun 30 – Jul 6',phase:1,note:'Swim crossing 450m. Brick sessions becoming a regular feature.',
+   sessions:[
+    {disc:'swim',title:'450m swim',detail:'450–500m. Controlled, steady breathing throughout.'},
+    {disc:'run',title:'Easy run',detail:'30 min.'},
+    {disc:'bike',title:'Tempo ride',detail:'60 min with tempo intervals.'},
+    {disc:'swim',title:'Technique sets',detail:'400m focused on catch and pull.'},
+    {disc:'brick',title:'Brick workout',detail:'65 min bike + 15 min run. Transition practice.'},
+    {disc:'run',title:'Longer run',detail:'35 min.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:7,dates:'Jul 7 – Jul 13',phase:1,note:'Push toward 500m swim. Run feeling more natural.',
+   sessions:[
+    {disc:'swim',title:'500m attempt',detail:'500m pool — no stops. You\'ve got this.'},
+    {disc:'run',title:'Run with pace',detail:'30 min.'},
+    {disc:'bike',title:'Tempo ride',detail:'60 min.'},
+    {disc:'swim',title:'Drills + sets',detail:'400m.'},
+    {disc:'brick',title:'Brick',detail:'60 min bike + 15 min run.'},
+    {disc:'run',title:'Longer run',detail:'35 min.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:8,dates:'Jul 14 – Jul 20',phase:1,note:'Recovery week — pull back volume 20%. Let your body catch up.',
+   sessions:[
+    {disc:'swim',title:'Easy swim',detail:'300m easy.'},
+    {disc:'run',title:'Easy run',detail:'25 min.'},
+    {disc:'bike',title:'Easy ride',detail:'45 min zone 2.'},
+    {disc:'swim',title:'Technique',detail:'25 min drills only.'},
+    {disc:'run',title:'Easy run',detail:'25 min.'},
+    {disc:'bike',title:'Moderate ride',detail:'60 min easy.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:9,dates:'Jul 21 – Jul 27',phase:2,note:'Build 2 — race-specific training begins. Try open water every swim if possible.',
+   sessions:[
+    {disc:'swim',title:'Open water swim',detail:'600m — practice sighting every 6–8 strokes.'},
+    {disc:'run',title:'Tempo run',detail:'30 min with 10 min at a harder effort.'},
+    {disc:'brick',title:'Brick',detail:'70 min bike + 18 min run. Practicing the jelly legs.'},
+    {disc:'swim',title:'Pool sets',detail:'600m with race-pace efforts.'},
+    {disc:'bike',title:'Race-pace ride',detail:'75 min at race effort.'},
+    {disc:'run',title:'Longer run',detail:'40 min easy.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:10,dates:'Jul 28 – Aug 3',phase:2,note:'Practice transitions at home — time yourself. Helmet on, shoes clipped, running shoes on fast.',
+   sessions:[
+    {disc:'swim',title:'Open water',detail:'650m. Sighting practice.'},
+    {disc:'run',title:'Tempo run',detail:'35 min with tempo intervals.'},
+    {disc:'brick',title:'Brick',detail:'75 min bike + 20 min run.'},
+    {disc:'swim',title:'Pool sets',detail:'650m.'},
+    {disc:'bike',title:'Race-pace ride',detail:'80 min.'},
+    {disc:'run',title:'Longer run',detail:'45 min.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:11,dates:'Aug 4 – Aug 10',phase:2,note:'Mock triathlon this week! Swim → bike → run at race effort, shorter distances.',
+   sessions:[
+    {disc:'swim',title:'Open water',detail:'700m.'},
+    {disc:'run',title:'Easy run',detail:'30 min easy.'},
+    {disc:'swim',title:'Mock tri swim',detail:'Full race distance — 750m.'},
+    {disc:'brick',title:'Mock triathlon!',detail:'Full swim → bike → run at easy race pace. Shorter distances. Practice T1 and T2.'},
+    {disc:'bike',title:'Easy spin recovery',detail:'30 min very easy.'},
+    {disc:'run',title:'Short run',detail:'20 min easy recovery.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:12,dates:'Aug 11 – Aug 17',phase:2,note:'Recovery week. Trust the process — you are ready for the peak block.',
+   sessions:[
+    {disc:'swim',title:'Easy swim',detail:'400m easy.'},
+    {disc:'run',title:'Easy run',detail:'25 min.'},
+    {disc:'bike',title:'Easy ride',detail:'50 min.'},
+    {disc:'swim',title:'Technique',detail:'300m drills.'},
+    {disc:'run',title:'Short run',detail:'20 min.'},
+    {disc:'bike',title:'Moderate ride',detail:'60 min easy.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:13,dates:'Aug 18 – Aug 24',phase:3,note:'Highest volume week. Race-distance rehearsal. You\'ve got this.',
+   sessions:[
+    {disc:'swim',title:'Open water race distance',detail:'750m — full race distance. Own it.'},
+    {disc:'run',title:'Tempo run',detail:'40 min.'},
+    {disc:'brick',title:'Long brick',detail:'Race bike distance + 25 min run.'},
+    {disc:'swim',title:'Pool sets',detail:'800m.'},
+    {disc:'bike',title:'Race-pace ride',detail:'Full race distance at race effort.'},
+    {disc:'run',title:'Longest run',detail:'50 min — longest of the whole plan.'},
+    {disc:'rest',title:'Rest day',detail:'Rest. You earned it.'},
+  ]},
+  {num:14,dates:'Aug 25 – Aug 31',phase:3,note:'Taper — cut volume 40%. Keep some intensity. Taper madness is real — resist adding extra workouts!',
+   sessions:[
+    {disc:'swim',title:'Easy swim',detail:'400m easy.'},
+    {disc:'run',title:'Easy run',detail:'25 min.'},
+    {disc:'bike',title:'Short tempo ride',detail:'40 min with a few race-pace efforts.'},
+    {disc:'swim',title:'Easy swim',detail:'300m easy.'},
+    {disc:'run',title:'Short run',detail:'20 min.'},
+    {disc:'bike',title:'Easy spin',detail:'30 min very easy.'},
+    {disc:'rest',title:'Rest day',detail:'Rest.'},
+  ]},
+  {num:15,dates:'Sep 1 – Sep 12',phase:3,note:'Race week. Mon–Wed: short easy sessions. Thu: full rest + gear check. Fri: shake-out swim. Sat: rest. Sun: race!',
+   sessions:[
+    {disc:'swim',title:'Easy swim',detail:'20 min Mon — stay loose.'},
+    {disc:'run',title:'Short easy run',detail:'20 min Tue.'},
+    {disc:'bike',title:'Easy spin',detail:'30 min Wed — check the bike is race-ready.'},
+    {disc:'rest',title:'Rest + gear check',detail:'Thu — full rest. Lay out all your gear.'},
+    {disc:'swim',title:'Shake-out swim',detail:'Fri — 15 min very easy. Last swim before the race!'},
+    {disc:'rest',title:'Rest day',detail:'Sat — full rest. Sleep early.'},
+    {disc:'race',title:'🏁 RACE DAY — Sept 12!',detail:'750m swim · 20km bike · 5km run. Reeds Lake. You\'ve got this!'},
+  ]},
+];
+
+const PHASES = [
+  {idx:0, label:'Base · Wks 1–4', note:'<strong>Focus: Establish the habit, build swim from zero, easy run start.</strong> The swim is your biggest project — even 2–3 lessons with a coach in these first weeks will pay off enormously. Bike stays easy to keep legs fresh for swim and run adaptation.'},
+  {idx:1, label:'Build 1 · Wks 5–8', note:'<strong>Focus: First brick workouts, swim crossing 500m, run building to 35 min.</strong> The brick workouts (bike → run) will feel strange at first — legs like jelly off the bike is completely normal and goes away with practice.'},
+  {idx:2, label:'Build 2 · Wks 9–12', note:'<strong>Focus: Race-specific training, open water swims, mock triathlon in week 11.</strong> Practice transitions at home. Time yourself: helmet on, shoes sorted, running shoes on. T1 and T2 practice saves real time on race day.'},
+  {idx:3, label:'Peak + Taper · Wks 13–15', note:'<strong>Focus: Peak week, then trust the taper.</strong> Week 13 is your biggest week — full race distances in training. Then volume drops hard. Taper madness (feeling sluggish, doubting yourself) is completely normal. Your body is storing energy. Do not add extra workouts.'},
+];
+
+const STORAGE_KEY = 'bek_tri_tracker_v1';
+let completed = {};
+let currentPhase = 0;
+
+function load() {
+  try { const r = localStorage.getItem(STORAGE_KEY); if (r) completed = JSON.parse(r); } catch(e) {}
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(completed)); } catch(e) {}
+}
+
+function toggle(id) {
+  completed[id] = !completed[id];
+  save();
+  showPhase(currentPhase);
+}
+
+function toggleWeek(num) {
+  const d = document.getElementById('days-' + num);
+  const c = document.getElementById('chev-' + num);
+  if (d) { d.classList.toggle('open'); c.classList.toggle('open'); }
+}
+
+function showPhase(phaseIdx) {
+  currentPhase = phaseIdx;
+  document.querySelectorAll('.phase-btn').forEach((b,i) => b.classList.toggle('active', i === phaseIdx));
+  const ph = PHASES[phaseIdx];
+  const weeks = WEEKS.filter(w => w.phase === phaseIdx);
+
+  let html = `<div class="phase-note">${ph.note}</div>`;
+
+  weeks.forEach(wk => {
+    const workouts = wk.sessions.filter(s => s.disc !== 'rest' && s.disc !== 'race');
+    const doneCt = workouts.filter(s => completed[`w${wk.num}d${wk.sessions.indexOf(s)+1}`]).length;
+    const allDone = workouts.length > 0 && doneCt === workouts.length;
+    const pct = workouts.length ? Math.round(doneCt / workouts.length * 100) : 0;
+
+    const pips = wk.sessions.map((s, i) => {
+      const id = `w${wk.num}d${i+1}`;
+      const cls = (s.disc === 'rest' || s.disc === 'race') ? 'rest' : completed[id] ? 'done' : '';
+      return `<div class="pip ${cls}" title="${DAYS[i]}"></div>`;
+    }).join('');
+
+    const daysHtml = wk.sessions.map((s, i) => {
+      const id = `w${wk.num}d${i+1}`;
+      const isRest = s.disc === 'rest' || s.disc === 'race';
+      const isDone = completed[id];
+      return `<div class="day-row ${isDone ? 'completed' : ''} ${isRest ? 'rest-day' : ''}">
+        <div class="day-check ${isDone ? 'checked' : ''} ${isRest ? 'rest-check' : ''}" onclick="${isRest ? '' : `toggle('${id}')`}">${isDone ? '✓' : ''}</div>
+        <div class="day-info">
+          <div class="day-name-label">${DAYS[i]}</div>
+          <div class="day-title">${s.title}</div>
+          <div class="day-detail">${s.detail}</div>
+        </div>
+        <div class="disc-badge badge-${s.disc}">${s.disc}</div>
+      </div>`;
+    }).join('');
+
+    if (wk.num === 15) {
+      html += `<div class="race-day-card"><div class="race-icon">🏁</div><h2>Race Day — September 12</h2><p>750m swim · 20km bike · 5km run<br>Reeds Lake · Start easy, trust your training.</p></div>`;
+    }
+
+    html += `<div class="week ${allDone ? 'week-complete' : ''}" id="week-${wk.num}">
+      <div class="week-header" onclick="toggleWeek(${wk.num})">
+        <div>
+          <div class="week-label">Week ${wk.num}${allDone ? ' ✓' : ''}</div>
+          <div class="week-dates">${wk.dates} · ${wk.note.replace(/<[^>]+>/g,'').substring(0,60)}...</div>
+        </div>
+        <div class="week-progress">
+          <div class="week-pips">${pips}</div>
+          <div class="week-pct">${pct}%</div>
+          <div class="week-chevron" id="chev-${wk.num}">▼</div>
+        </div>
+      </div>
+      <div class="week-days" id="days-${wk.num}">${daysHtml}</div>
+    </div>`;
+  });
+
+  document.getElementById('main-content').innerHTML = html;
+  updateStats();
+}
+
+function updateStats() {
+  let total = 0, done = 0;
+  const disc = { swim:[0,0], bike:[0,0], run:[0,0], brick:[0,0] };
+  let weeksComplete = 0;
+
+  WEEKS.forEach(wk => {
+    const workouts = wk.sessions.filter(s => s.disc !== 'rest' && s.disc !== 'race');
+    const wDone = workouts.filter((s,i) => completed[`w${wk.num}d${wk.sessions.indexOf(s)+1}`]).length;
+    if (workouts.length && wDone === workouts.length) weeksComplete++;
+    workouts.forEach((s, si) => {
+      const id = `w${wk.num}d${wk.sessions.indexOf(s)+1}`;
+      total++; if (completed[id]) done++;
+      if (disc[s.disc]) { disc[s.disc][0]++; if (completed[id]) disc[s.disc][1]++; }
+    });
+  });
+
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  document.getElementById('stat-weeks').textContent = weeksComplete;
+  document.getElementById('main-bar').style.width = pct + '%';
+
+  [['swim','swim'],['bike','bike'],['run','run'],['brick','brick']].forEach(([k, sfx]) => {
+    const p = disc[k][0] ? Math.round(disc[k][1] / disc[k][0] * 100) : 0;
+    document.getElementById('bar-' + sfx).style.width = p + '%';
+    document.getElementById('lbl-' + sfx).textContent = p + '%';
+  });
+}
+
+load();
+showPhase(0);
+</script>
+</body>
+</html>
